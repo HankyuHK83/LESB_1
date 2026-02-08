@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>地学基礎 学習プログラム</title>
+    <style>
+        body { font-family: sans-serif; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f4f7f6; }
+        .question-card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .q-title { font-weight: bold; border-bottom: 2px solid #333; margin-bottom: 15px; padding-bottom: 5px; color: #2c3e50; }
+        .text-box { padding: 5px; border: 1px solid #ccc; border-radius: 4px; width: 100px; margin: 2px; }
+        .correct { background-color: #d4edda !important; border-color: #28a745; }
+        .incorrect { background-color: #f8d7da !important; border-color: #dc3545; }
+        button { padding: 10px 20px; cursor: pointer; border-radius: 5px; border: none; background: #007bff; color: white; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        .result-area { margin-top: 20px; font-weight: bold; font-size: 18px; }
+        .word-bank { background: #eee; padding: 10px; border-radius: 5px; margin-bottom: 10px; font-size: 0.9em; }
+        select { padding: 5px; margin: 2px; }
+    </style>
+</head>
+<body>
+
+<h1>地学基礎 穴埋めトレーニング</h1>
+<div id="game-container">
+    <div id="questions"></div>
+    <div class="result-area" id="result-message"></div>
+    <div style="margin-top:20px;">
+        <button onclick="checkAnswers()" id="submit-btn">採点する</button>
+        <button onclick="retryIncorrect()" id="retry-btn" style="display:none; background:#28a745;">間違えた問題だけ解き直す</button>
+        <button onclick="resetGame()" id="reset-btn" style="display:none; background:#6c757d;">最初からやり直す</button>
+    </div>
+</div>
+
+<script>
+const allQuestions = [
+    {
+        id: 96,
+        title: "96 大気圏の性質",
+        content: `地球の大気は窒素と [1:酸素] を主成分とし、ほかにアルゴン、二酸化炭素、[2:水蒸気] などを含む混合気体である。高度約 [3:85] km までは、[2:水蒸気] の割合は大きく変動するが、除いた割合はほぼ一定である。大気は地表から対流圏、成層圏、[4:中間圏]、熱圏の4つに区分される。対流圏の上限は [5:圏界面] とよばれる。<br>
+        (2) Aに入る数値を選べ： <select data-ans="85"><option value="">--</option><option value="10">10</option><option value="50">50</option><option value="85">85</option><option value="170">170</option><option value="500">500</option></select><br>
+        (3) 記述：オゾン層があるとなぜ成層圏の気温が上昇するのか？<br><input type="text" class="text-box" style="width:100%" placeholder="解答：オゾン層が太陽からの紫外線を吸収し、大気を暖めるため">`,
+        answers: ["酸素", "水蒸気", "85", "中間圏", "圏界面"]
+    },
+    {
+        id: 98,
+        title: "98 飽和水蒸気圧",
+        content: `(1) 気温28℃、相対湿度62%のとき、水蒸気圧は何hPaか（表：28℃飽和は37.8）：<input type="text" class="text-box" data-ans="23.4"> hPa<br>
+        (2) 相対湿度100%に達する温度：<input type="text" class="text-box" data-ans="20"> ℃、この温度を何とよぶか：<input type="text" class="text-box" data-ans="露点"><br>
+        (3) 15℃まで低下したとき、水蒸気圧は（表より）：<input type="text" class="text-box" data-ans="17.1"> hPa、相対湿度は：<input type="text" class="text-box" data-ans="100"> %<br>
+        (4) 翌日30℃（飽和42.4）に達したときの相対湿度（整数）：<input type="text" class="text-box" data-ans="40"> %`,
+        answers: []
+    },
+    {
+        id: 99,
+        title: "99 水の状態変化",
+        content: `大気中で水蒸気が [0:凝結] するときには熱が放出される。このような変化に伴う熱を [1:潜熱] といい、この輸送を [1:潜熱] 輸送という。顕熱輸送と比較すると、その量は [2:顕熱] 輸送のほうが小さい。`,
+        answers: ["凝結", "潜熱", "顕熱"]
+    },
+    {
+        id: 100,
+        title: "100 雲の形成（実験）",
+        content: `ピストンを [0:引く] と霧が発生し、温度が [1:下降] した。その後、ピストンを [2:押す] と霧が消失し、温度が [3:上昇] した。<br>
+        (2) 温度変化の理由： <select data-ans="3"><option value="">--</option><option value="1">1.熱交換</option><option value="2">2.ガラスを通した熱交換</option><option value="3">3.空気の断熱的な膨張と圧縮</option><option value="4">4.潜熱の放出と吸収</option></select><br>
+        (3) 線香の煙のような微粒子を何というか： <input type="text" class="text-box" data-ans="凝結核">`,
+        answers: ["引く", "下降", "押す", "上昇"]
+    },
+    {
+        id: 101,
+        title: "101 雲の形成と降水",
+        content: `水蒸気が飽和して [0:凝結] しなければならない。1m³の最大の水蒸気量が [1:飽和水蒸気量] で、温度の [2:低下] によって減少する。空気塊が [3:上昇気流] によってもち上げられると、空気塊は [4:膨張] し気温が低下する。その温度（ [5:露点] ）以下になると雲となる。夏には [6:積乱雲] が発達しやすく、特に上空に [7:寒気] があるときは顕著になる。`,
+        answers: ["凝結", "飽和水蒸気量", "低下", "上昇気流", "膨張", "露点", "積乱雲", "寒気"]
+    },
+    {
+        id: 102,
+        title: "102 太陽放射量",
+        content: `太陽からの1秒あたりのエネルギーは日本消費量の何年分か（有効数字1桁）： <input type="text" class="text-box" data-ans="4">×10⁴年`,
+        answers: []
+    },
+    {
+        id: 103,
+        title: "103 太陽放射と温室効果",
+        content: `<div class="word-bank">語群：①X線 ②紫外線 ③可視光線 ④赤外線 ⑧温度 ⑬二酸化炭素 ⑯温室効果</div>
+        太陽放射は [0:可視光線] にピークがあるが、地球放射は [1:赤外線] である。この相違は太陽と地球の [2:温度] が違うためである。大気中の [3:二酸化炭素] や水蒸気は、[4:可視光線] や [5:紫外線] に対しては透明だが、[6:赤外線] を吸収する。これが [7:温室効果] である。`,
+        answers: ["可視光線", "赤外線", "温度", "二酸化炭素", "可視光線", "紫外線", "赤外線", "温室効果"]
+    },
+    {
+        id: 108,
+        title: "108 緯度別の太陽放射量",
+        content: `春分の日の南中時、北緯45°の地点が受ける放射は、赤道の約何%か（√2=1.4）： <input type="text" class="text-box" data-ans="70"> %`,
+        answers: []
+    },
+    {
+        id: 110,
+        title: "110 大気の大循環",
+        content: `<div class="word-bank">語群：①ハドレー ④自転 ⑥貿易風 ⑦偏西風 ⑧ジェット気流 ⑪亜熱帯高圧帯 ⑫熱帯収束帯 ⑮30 ⑰100</div>
+        大気は気温差と [0:自転] の影響で循環する。赤道で上昇した大気は緯度 [1:30] 度付近で下降して [2:亜熱帯高圧帯] をつくり、地表付近では [3:貿易風] となって [4:熱帯収束帯] へもどる。これを [5:ハドレー] 循環という。高緯度側への風は [6:偏西風] となり、上空の強い風を [7:ジェット気流] という。風速は [8:100] m/sに達することもある。この中緯度の循環を [9:ロスビー] 循環という。`,
+        answers: ["自転", "30", "亜熱帯高圧帯", "貿易風", "熱帯収束帯", "ハドレー", "偏西風", "ジェット気流", "100", "ロスビー"]
+    },
+    {
+        id: 113,
+        title: "113 海水の組成",
+        content: `塩類の80%近くが [0:塩化ナトリウム] である。海水の塩分は質量 [1:1kg] 中の塩類g数で表す。記号は [2:‰] で示す。平均的な値は [3:35‰] である。塩分は場所により異なるが [4:塩類の組成は場所によらずほぼ一定] である。`,
+        answers: ["塩化ナトリウム", "1kg", "‰", "35‰", "塩類の組成は場所によらずほぼ一定"]
+    },
+    {
+        id: 116,
+        title: "116 海洋の循環",
+        content: `(1) 構成海流でないもの： <select data-ans="1"><option value="">--</option><option value="1">1.親潮</option><option value="2">2.黒潮</option><option value="3">3.カリフォルニア海流</option><option value="4">4.北赤道海流</option></select><br>
+        (2) 循環の原因： <select data-ans="1"><option value="">--</option><option value="1">1.海上の風</option><option value="2">2.海上の降水</option><option value="3">3.水温の南北差</option></select><br>
+        (3) 北太平洋深層水の形成域： <select data-ans="4"><option value="">--</option><option value="1">1.太平洋赤道域</option><option value="2">2.インド洋</option><option value="3">3.大西洋赤道域</option><option value="4">4.北大西洋北部</option></select>`,
+        answers: []
+    },
+    {
+        id: 117,
+        title: "117 日本の天気",
+        content: `春には [0:低気圧] と [1:高気圧] が交互に通過する。6月には [2:太平洋] 高気圧と [3:オホーツク海] 高気圧の間に [4:梅雨前線] が停滞する。夏は [2:太平洋] 高気圧におおわれる。冬は [5:西高東低] の気圧配置になり、冷たい [6:北西] 風が吹き込む。`,
+        answers: ["低気圧", "高気圧", "太平洋", "オホーツク海", "梅雨前線", "西高東低", "北西"]
+    },
+    {
+        id: 128,
+        title: "128 エルニーニョ",
+        content: `赤道域東部の水温が上昇する現象を [0:数年] に一度起こるエルニーニョという。平常時は強い東風のため、暖かい海水は [1:西] 部ほど厚く、[2:東] 部では湧昇が起こっている。東風が弱まると、[1:西] 部の暖かい海水が [3:東] の方に広がる。`,
+        answers: ["数年", "西", "東", "東"]
+    },
+    {
+        id: 129,
+        title: "129 温室効果",
+        content: `(1) 下線部(放射)の種類： <select data-ans="4"><option value="">--</option><option value="1">1.X線</option><option value="2">2.紫外線</option><option value="3">3.可視光線</option><option value="4">4.赤外線</option></select><br>
+        (2) 温暖化の要因として誤っているもの： <select data-ans="2"><option value="">--</option><option value="1">1.地表の太陽放射吸収</option><option value="2">2.雲による太陽放射反射</option><option value="3">3.大気から地表への放射</option><option value="4">4.大気による地表放射吸収</option></select><br>
+        (3) 危惧される現象： <select data-ans="2"><option value="">--</option><option value="1">1.酸性雨で生物死滅</option><option value="2">2.生態系に変化</option><option value="3">3.皮膚がんの発生率向上</option><option value="4">4.海水塩分が増加</option></select>`,
+        answers: []
+    },
+    {
+        id: 130,
+        title: "130 二酸化炭素濃度",
+        content: `(1) 変化の記述で適当なもの： <select data-ans="1"><option value="">--</option><option value="1">1.増加率は80年代の方が大きい</option><option value="2">2.増加率は60年代の方が大きい</option></select><br>
+        (2) 増加したCO2の以前の形態： <select data-ans="4"><option value="">--</option><option value="1">1.フロン</option><option value="2">2.海水成分</option><option value="3">3.石灰岩</option><option value="4">4.化石燃料</option></select><br>
+        (3) 減少する季節の変化先： <select data-ans="3"><option value="">--</option><option value="1">1.メタン</option><option value="2">2.海水成分</option><option value="3">3.植物体</option><option value="4">4.石灰岩</option></select>`,
+        answers: []
+    },
+    {
+        id: 131,
+        title: "131 気候変動",
+        content: `(1) 空欄ア： <select data-ans="1"><option value="">--</option><option value="1">1.大気組成の変化</option><option value="2">2.海洋塩分の変化</option></select><br>
+        (2) 人間活動との関係： <select data-ans="3"><option value="">--</option><option value="1">1.フロンは気候に影響しない</option><option value="2">2.森林伐採で気温が下がる</option><option value="3">3.化石燃料は温暖化の原因</option><option value="4">4.都市拡大は反射を増やす</option></select><br>
+        (3) 火山活動の影響： <select data-ans="4"><option value="">--</option><option value="1">1.溶岩が気温を上げる</option><option value="2">2.火山ガスが気温を下げる</option><option value="3">3.火山灰が反射を増やし気温を上げる</option><option value="4">4.噴出物が放射をさえぎり気温を下げる</option></select><br>
+        (4) エルニーニョ時の海洋： <select data-ans="3"><option value="">--</option><option value="1">1.黒潮が蛇行</option><option value="2">2.日本の南方で水温が高い</option><option value="3">3.赤道東部で水温が高い</option><option value="4">4.氷が融解</option></select>`,
+        answers: []
+    },
+    {
+        id: 132,
+        title: "132 成層圏オゾン",
+        content: `(1) 空欄ア： <select data-ans="3"><option value="">--</option><option value="1">1.赤外線</option><option value="2">2.可視光線</option><option value="3">3.紫外線</option><option value="4">4.X線</option></select><br>
+        (2) オゾンの分子式： <select data-ans="2"><option value="">--</option><option value="1">1.H2O2</option><option value="2">2.O3</option><option value="3">3.CH4</option><option value="4">4.NO2</option></select><br>
+        (3) 吸収の重要性： <select data-ans="3"><option value="">--</option><option value="1">1.殺菌作用</option><option value="2">2.熱射病予防</option><option value="3">3.皮膚がん予防</option><option value="4">4.酸性雨予防</option></select>`,
+        answers: []
+    },
+    {
+        id: 133,
+        title: "133 砂漠化",
+        content: `砂漠化で見られる現象として誤っているもの： <select data-ans="3"><option value="">--</option><option value="1">1.保水力低下で乾燥進行</option><option value="2">2.塩濃度増加で不毛化</option><option value="3">3.反射率が減少するので夜間も高温</option><option value="4">4.土壌侵食で回復困難</option></select>`,
+        answers: []
+    },
+    {
+        id: 134,
+        title: "134 酸性雨",
+        content: `(1) 排出される硫黄酸化物や [0:窒素] 酸化物。<br>
+        (2) 被害として適当でないもの： <select data-ans="4"><option value="">--</option><option value="1">1.魚類死滅</option><option value="2">2.大理石が溶ける</option><option value="3">3.樹木が枯れる</option><option value="4">4.低地が水没する</option></select>`,
+        answers: ["窒素"]
+    },
+    {
+        id: 135,
+        title: "135 フィードバック",
+        content: `1. 気温上昇→水蒸気増→温室効果強： [0:正]<br>
+        2. 気温上昇→風化促進→CO2減： [1:負]<br>
+        3. 気温上昇→蒸発活発→雲増： [2:負]<br>
+        4. 気温上昇→雪氷減→アルベド低下： [3:正]`,
+        answers: ["正", "負", "負", "正"]
+    },
+    {
+        id: 136,
+        title: "136 日本列島",
+        content: `現在の日本列島の姿について適当なもの： <select data-ans="3"><option value="">--</option><option value="1">1.中央海嶺の続き</option><option value="2">2.安定した大陸の地形</option><option value="3">3.ひずみが集中する変動帯</option></select>`,
+        answers: []
+    }
+];
+
+let currentQuestions = [...allQuestions];
+let incorrectIds = [];
+
+function renderQuestions() {
+    const container = document.getElementById('questions');
+    container.innerHTML = '';
+    currentQuestions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.id = `q-${q.id}`;
+        
+        let processedContent = q.content;
+        // 穴埋めインプットの生成（自由記述穴埋めがある場合）
+        if(q.answers.length > 0) {
+            q.answers.forEach((ans, aIdx) => {
+                const inputHtml = `<input type="text" class="text-box q-input-${q.id}" data-ans="${ans}">`;
+                processedContent = processedContent.replace(`[${aIdx}:${ans}]`, inputHtml);
+                // 正解を隠すために[index:ans]形式を置換
+                processedContent = processedContent.replace(`[${aIdx}:`, `<input type="text" class="text-box q-input-${q.id}" data-ans="`).replace(`]`, `">`);
+            });
+        }
+
+        card.innerHTML = `<div class="q-title">${q.title}</div><div>${processedContent}</div>`;
+        container.appendChild(card);
+    });
+}
+
+function checkAnswers() {
+    incorrectIds = [];
+    let totalInputs = 0;
+    let correctInputs = 0;
+
+    currentQuestions.forEach(q => {
+        let isQuestionCorrect = true;
+        const inputs = document.querySelectorAll(`#q-${q.id} input, #q-${q.id} select`);
+        
+        inputs.forEach(input => {
+            totalInputs++;
+            const userAns = input.value.trim();
+            const correctAns = input.getAttribute('data-ans');
+            
+            if (userAns === correctAns) {
+                input.classList.remove('incorrect');
+                input.classList.add('correct');
+                correctInputs++;
+            } else {
+                input.classList.remove('correct');
+                input.classList.add('incorrect');
+                isQuestionCorrect = false;
+            }
+        });
+
+        if (!isQuestionCorrect) {
+            incorrectIds.push(q.id);
+        }
+    });
+
+    const msg = document.getElementById('result-message');
+    if (incorrectIds.length === 0) {
+        msg.innerHTML = "全問正解！おめでとうございます！";
+        msg.style.color = "green";
+        document.getElementById('retry-btn').style.display = 'none';
+        document.getElementById('reset-btn').style.display = 'inline';
+    } else {
+        msg.innerHTML = `${currentQuestions.length}問中 ${currentQuestions.length - incorrectIds.length}問 正解です。`;
+        msg.style.color = "red";
+        document.getElementById('retry-btn').style.display = 'inline';
+        document.getElementById('reset-btn').style.display = 'inline';
+    }
+}
+
+function retryIncorrect() {
+    currentQuestions = allQuestions.filter(q => incorrectIds.includes(q.id));
+    document.getElementById('result-message').innerHTML = '';
+    document.getElementById('retry-btn').style.display = 'none';
+    renderQuestions();
+    window.scrollTo(0,0);
+}
+
+function resetGame() {
+    currentQuestions = [...allQuestions];
+    incorrectIds = [];
+    document.getElementById('result-message').innerHTML = '';
+    document.getElementById('retry-btn').style.display = 'none';
+    document.getElementById('reset-btn').style.display = 'none';
+    renderQuestions();
+    window.scrollTo(0,0);
+}
+
+// 初期起動
+renderQuestions();
+
+</script>
+</body>
+</html>
